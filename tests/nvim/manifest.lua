@@ -21,6 +21,15 @@ return {
     { name = "sidekick.nvim", modes = { "load", "health" } },
     { name = "riscv-asm-vim", modes = { "load", "vim-plugin", "trigger" }, vim_plugin = { exists = "*GetRiscvIndent", cmd = "let dummy=GetRiscvIndent()" }, trigger = { ft = "riscv_asm" } },
     { name = "verilog_systemverilog.vim", modes = { "load", "vim-plugin", "trigger" }, vim_plugin = { exists = "*GetVerilogSystemVerilogIndent", cmd = "let dummy=GetVerilogSystemVerilogIndent()" }, trigger = { ft = "verilog_systemverilog" } },
+    {
+      name = "slang-server.nvim",
+      modes = { "load", "vim-plugin" },
+      trigger = { ft = "verilog_systemverilog" },
+      vim_plugin = {
+        exists = ":SlangServer",
+        cmd = 'lua assert(type(vim.lsp.commands["slang.quickPick"]) == "function")',
+      },
+    },
   },
   config_modules = {
     "config.options",

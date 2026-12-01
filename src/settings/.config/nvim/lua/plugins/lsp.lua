@@ -238,4 +238,46 @@ return {
   },
 
   { "Bilal2453/luvit-meta", lazy = true }, -- optional `vim.uv` typings
+
+  {
+    "henry-hsieh/slang-server.nvim",
+    branch = "fix-neovim-hierarchy-reveal",
+    lazy = false,
+    dependencies = { "MunifTanjim/nui.nvim" },
+    config = function(plugin)
+      local group = vim.api.nvim_create_augroup("slang_server_nvim", { clear = true })
+      vim.api.nvim_create_autocmd("FileType", {
+        group = group,
+        pattern = "verilog_systemverilog",
+        callback = function()
+          -- The plugin ships ftplugins only for verilog and systemverilog.
+          if vim.fn.exists(":SlangServer") == 0 then
+            vim.cmd.source(vim.fs.joinpath(plugin.dir, "ftplugin", "systemverilog.lua"))
+          end
+        end,
+      })
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        group = group,
+        callback = function(ev)
+          local client = vim.lsp.get_client_by_id(ev.data.client_id)
+          if not client or client.name ~= "slang-server" then
+            return
+          end
+
+          vim.keymap.set("n", "<leader>vh", "<cmd>SlangServer hierarchy<cr>", {
+            buffer = ev.buf,
+            desc = "Open Verilog hierarchy",
+          })
+
+          if client:supports_method("textDocument/codeLens", ev.buf) then
+            vim.lsp.codelens.enable(true, { bufnr = ev.buf })
+            vim.keymap.set("n", "<leader>vi", function()
+              vim.lsp.codelens.run({ client_id = client.id })
+            end, { buffer = ev.buf, desc = "Select Verilog instance (CodeLens)" })
+          end
+        end,
+      })
+    end,
+  },
 }
