@@ -24,7 +24,7 @@ skills:
     name: opencode-ensemble
   - datasource: git-refs
     branch: main
-    version: c96b5f6552dba32e4492307493ee613581430715
+    version: fc6dd57c1278ede976540e61d7e2a12290227085
     package: wshobson/agents
     src: plugins/python-development/skills/uv-package-manager
     dst: .config/opencode/skills/uv-package-manager
