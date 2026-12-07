@@ -10,11 +10,11 @@
     "auto": false
   },
   "plugins": [
-    "@cortexkit/opencode-magic-context@0.49.120",
-    "@cortexkit/aft-opencode@0.69.0",
+    "@cortexkit/opencode-magic-context@0.49.122",
+    "@cortexkit/aft-opencode@0.70.0",
     "@hueyexe/opencode-ensemble@0.21.5",
-    "@bybrawe/opencode-goal@1.3.50",
-    "@bybrawe/opencode-loop@0.6.10",
+    "@bybrawe/opencode-goal@1.4.0",
+    "@bybrawe/opencode-loop@0.7.0",
     {
       "package": "./plugins/wait"
     },
