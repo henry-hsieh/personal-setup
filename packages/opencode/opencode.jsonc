@@ -10,8 +10,8 @@
     "auto": false
   },
   "plugins": [
-    "@cortexkit/opencode-magic-context@0.49.132",
-    "@cortexkit/aft-opencode@0.72.1",
+    "@cortexkit/opencode-magic-context@0.49.133",
+    "@cortexkit/aft-opencode@0.73.0",
     "@hueyexe/opencode-ensemble@0.21.5",
     "@bybrawe/opencode-goal@1.4.0",
     "@bybrawe/opencode-loop@0.7.0",
