@@ -13,6 +13,13 @@ function userEvent(sessionID = "s1", inboxID = "msg_0003") {
   return { type: "session.inbox.enqueued", data: { sessionID, inboxID, item: { type: "user" } } }
 }
 
+function syntheticEvent(delivery: "steer" | "queue", inboxID = "msg_0004") {
+  return {
+    type: "session.inbox.enqueued",
+    data: { sessionID: "s1", inboxID, item: { type: "synthetic", delivery, payload: { text: "New notice" } } },
+  }
+}
+
 async function remainsPending(promise: Promise<unknown>): Promise<boolean> {
   let settled = false
   void promise.then(() => { settled = true })
@@ -39,6 +46,86 @@ test("new same-session user input interrupts every wait mode", async () => {
     runtime.processEvent(userEvent())
     expect(await pending).toBe("Wait completed: received user_message event")
   }
+})
+
+test("a steered synthetic notice interrupts every wait mode in its session without source metadata", async () => {
+  const runtime = new WaitRuntime()
+  const waits = ["timeout", "user_message", "toast"].map((until) => runtime.wait({ until, seconds: 2 }, context().tool))
+  const other = context("other")
+  const otherWait = runtime.wait({ seconds: 2 }, other.tool)
+  runtime.processEvent(syntheticEvent("steer"))
+
+  expect(await Promise.all(waits)).toEqual(Array(3).fill("Wait completed: received session_notification event"))
+  expect(await remainsPending(otherWait)).toBe(true)
+  other.controller.abort()
+  expect(await otherWait).toBe("Wait completed: interrupted")
+})
+
+test("queued notices only interrupt after being promoted to steer", async () => {
+  const runtime = new WaitRuntime()
+  runtime.processEvent(syntheticEvent("steer"))
+  runtime.processEvent({
+    type: "session.inbox.delivery.changed",
+    data: { sessionID: "s1", inboxID: "msg_0004", delivery: "queue" },
+  })
+  const pending = runtime.wait({ seconds: 2 }, context().tool)
+  runtime.processEvent(syntheticEvent("queue", "msg_0005"))
+  expect(await remainsPending(pending)).toBe(true)
+  runtime.processEvent({
+    type: "session.inbox.delivery.changed",
+    data: { sessionID: "s1", inboxID: "msg_0004", delivery: "steer" },
+  })
+  expect(await pending).toBe("Wait completed: received session_notification event")
+
+  const next = runtime.wait({ seconds: 2 }, context().tool)
+  runtime.processEvent({
+    type: "session.inbox.delivery.changed",
+    data: { sessionID: "s1", inboxID: "msg_0005", delivery: "steer" },
+  })
+  expect(await next).toBe("Wait completed: received session_notification event")
+})
+
+test("a notice admitted before the wait wakes it once, even if replayed before delivery", async () => {
+  const runtime = new WaitRuntime()
+  const notice = syntheticEvent("steer")
+  runtime.processEvent(notice)
+  expect(await runtime.wait({ seconds: 2 }, context().tool)).toBe("Wait completed: received session_notification event")
+
+  const ctx = context()
+  const pending = runtime.wait({ seconds: 2 }, ctx.tool)
+  runtime.processEvent(notice)
+  expect(await remainsPending(pending)).toBe(true)
+  runtime.processEvent(syntheticEvent("steer", "msg_0005"))
+  expect(await pending).toBe("Wait completed: received session_notification event")
+})
+
+test.each(["delivered", "cancelled"])("ignores a notice whose inbox entry was %s", async (action) => {
+  const runtime = new WaitRuntime()
+  const notice = syntheticEvent("steer")
+  runtime.processEvent(notice)
+  runtime.processEvent({ type: `session.inbox.${action}`, data: { sessionID: "s1", inboxID: "msg_0004" } })
+  runtime.processEvent(notice)
+
+  const ctx = context()
+  const pending = runtime.wait({ seconds: 2 }, ctx.tool)
+  expect(await remainsPending(pending)).toBe(true)
+  ctx.controller.abort()
+  expect(await pending).toBe("Wait completed: interrupted")
+})
+
+test("ignores steered inbox control items", async () => {
+  const runtime = new WaitRuntime()
+  const ctx = context()
+  const pending = runtime.wait({ seconds: 2 }, ctx.tool)
+  for (const type of ["compaction", "move"]) {
+    runtime.processEvent({
+      type: "session.inbox.enqueued",
+      data: { sessionID: "s1", inboxID: "msg_0004", item: { type, delivery: "steer" } },
+    })
+    expect(await remainsPending(pending)).toBe(true)
+  }
+  ctx.controller.abort()
+  expect(await pending).toBe("Wait completed: interrupted")
 })
 
 test("catches user input queued before registration and forgets delivered input", async () => {

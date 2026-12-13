@@ -7,7 +7,9 @@ const DEFAULT_SECONDS = 300
 const MAX_SECONDS = 3600
 
 type WaitMode = (typeof WAIT_MODES)[number]
-type WaitReason = "user_message" | "toast" | "timeout" | "aborted" | "session_deleted" | "disposed"
+type InboxReason = "user_message" | "session_notification"
+type InboxEntry = InboxReason | "queued_notification"
+type WaitReason = InboxReason | "toast" | "timeout" | "aborted" | "session_deleted" | "disposed"
 
 interface WaitOptions {
   until?: string
@@ -20,61 +22,111 @@ interface WaitRequest {
   settle: (reason: WaitReason) => void
 }
 
+interface InboxItem {
+  type?: string
+  delivery?: string
+}
+
 interface WaitEvent {
   type: string
   data?: {
     message?: string
     sessionID?: string
     inboxID?: string
-    item?: { type?: string }
+    delivery?: string
+    item?: InboxItem
   }
 }
 
-/** Track v2's pending user inbox entries independently for each session. */
+function inboxEntry(item?: InboxItem): InboxEntry | undefined {
+  if (item?.type === "user") return "user_message"
+  if (item?.type !== "synthetic") return
+  // Follow OpenCode's delivery intent regardless of who created the notification.
+  if (item.delivery === "steer") return "session_notification"
+  if (item.delivery === "queue") return "queued_notification"
+}
+
+/** Track pending user messages and synthetic notifications independently for each session. */
 export class WaitRuntime {
   private readonly requests = new Set<WaitRequest>()
-  private readonly pending = new Map<string, Set<string>>()
+  private readonly pending = new Map<string, Map<string, InboxEntry>>()
   private readonly closed = new Map<string, Set<string>>()
   private disposed = false
 
+  private trackInboxEntry(sessionID: string, inboxID: string, entry: InboxEntry): void {
+    if (this.closed.get(sessionID)?.has(inboxID)) return
+    let entries = this.pending.get(sessionID)
+    if (!entries) {
+      entries = new Map()
+      this.pending.set(sessionID, entries)
+    }
+    if (!entries.has(inboxID)) entries.set(inboxID, entry)
+  }
+
+  private forgetInboxEntry(sessionID: string, inboxID: string): void {
+    const entries = this.pending.get(sessionID)
+    entries?.delete(inboxID)
+    if (entries?.size === 0) this.pending.delete(sessionID)
+    let closed = this.closed.get(sessionID)
+    if (!closed) {
+      closed = new Set()
+      this.closed.set(sessionID, closed)
+    }
+    closed.add(inboxID)
+    if (closed.size > 1000) closed.delete(closed.values().next().value!)
+  }
+
+  private settleFromInbox(sessionID: string): void {
+    const entries = this.pending.get(sessionID)
+    if (!entries?.size) return
+    const reasons = new Set(entries.values())
+    let reason: InboxReason = "session_notification"
+    if (reasons.has("user_message")) reason = "user_message"
+    else if (!reasons.has("session_notification")) return
+
+    const waiting = [...this.requests].filter((request) => request.sessionID === sessionID)
+    if (waiting.length === 0) return
+    if (reason === "session_notification") {
+      // The host still delivers these notices. Remember their IDs so later waits don't wake on them again.
+      for (const [inboxID, entry] of entries) {
+        if (entry === "session_notification") this.forgetInboxEntry(sessionID, inboxID)
+      }
+    }
+    for (const request of waiting) request.settle(reason)
+  }
+
   processEvent(event: WaitEvent): void {
+    if (this.disposed) return
     const sessionID = event.data?.sessionID
     const inboxID = event.data?.inboxID
-    if (event.type === "session.inbox.enqueued" && sessionID && inboxID && event.data?.item?.type === "user") {
-      let entries = this.pending.get(sessionID)
-      if (!entries) {
-        entries = new Set()
-        this.pending.set(sessionID, entries)
+    if (event.type === "session.inbox.enqueued" && sessionID && inboxID) {
+      const entry = inboxEntry(event.data?.item)
+      if (entry) {
+        this.trackInboxEntry(sessionID, inboxID, entry)
+        this.settleFromInbox(sessionID)
       }
-      entries.add(inboxID)
+    } else if (event.type === "session.inbox.delivery.changed" && sessionID && inboxID) {
+      const entries = this.pending.get(sessionID)
+      const entry = entries?.get(inboxID)
+      if (entry === "queued_notification" && event.data?.delivery === "steer") {
+        entries?.set(inboxID, "session_notification")
+        this.settleFromInbox(sessionID)
+      } else if (entry === "session_notification" && event.data?.delivery === "queue") {
+        entries?.set(inboxID, "queued_notification")
+      }
     } else if (
       (event.type === "session.inbox.delivered" || event.type === "session.inbox.cancelled") &&
       sessionID &&
       inboxID
     ) {
-      const entries = this.pending.get(sessionID)
-      entries?.delete(inboxID)
-      if (entries?.size === 0) this.pending.delete(sessionID)
-      let closed = this.closed.get(sessionID)
-      if (!closed) {
-        closed = new Set()
-        this.closed.set(sessionID, closed)
-      }
-      closed.add(inboxID)
-      if (closed.size > 1000) closed.delete(closed.values().next().value!)
+      this.forgetInboxEntry(sessionID, inboxID)
     } else if (event.type === "session.deleted" && sessionID) {
       this.pending.delete(sessionID)
       this.closed.delete(sessionID)
     }
 
     for (const request of this.requests) {
-      if (
-        event.type === "session.inbox.enqueued" &&
-        event.data?.item?.type === "user" &&
-        sessionID === request.sessionID
-      ) {
-        request.settle("user_message")
-      } else if (event.type === "tui.toast.show" && request.until === "toast") {
+      if (event.type === "tui.toast.show" && request.until === "toast") {
         request.settle("toast")
       } else if (event.type === "session.deleted" && sessionID === request.sessionID) {
         request.settle("session_deleted")
@@ -85,19 +137,8 @@ export class WaitRuntime {
   /** Merge a TUI snapshot to recover inbox items that predate server startup. */
   syncPending(sessionID: string, inboxIDs: string[]): void {
     if (this.disposed) return
-    const entries = this.pending.get(sessionID) ?? new Set<string>()
-    const closed = this.closed.get(sessionID)
-    for (const inboxID of inboxIDs) {
-      if (!closed?.has(inboxID)) entries.add(inboxID)
-    }
-    if (entries.size === 0) {
-      this.pending.delete(sessionID)
-      return
-    }
-    this.pending.set(sessionID, entries)
-    for (const request of this.requests) {
-      if (request.sessionID === sessionID) request.settle("user_message")
-    }
+    for (const inboxID of inboxIDs) this.trackInboxEntry(sessionID, inboxID, "user_message")
+    this.settleFromInbox(sessionID)
   }
 
   async wait(args: WaitOptions, context: Pick<ToolContext, "sessionID" | "signal">): Promise<string> {
@@ -123,6 +164,7 @@ export class WaitRuntime {
         runtime.requests.delete(request)
         switch (reason) {
           case "user_message":
+          case "session_notification":
           case "toast":
             resolve(`Wait completed: received ${reason} event`)
             break
@@ -146,10 +188,9 @@ export class WaitRuntime {
       context.signal.addEventListener("abort", abort, { once: true })
       if (context.signal.aborted) {
         settle("aborted")
-      } else if (this.pending.get(context.sessionID)?.size) {
-        settle("user_message")
       } else {
         timeout = setTimeout(() => settle("timeout"), seconds * 1000)
+        this.settleFromInbox(context.sessionID)
       }
     })
   }
@@ -178,6 +219,7 @@ export default Plugin.define({
       signal: controller.signal,
       types: [
         "session.inbox.enqueued",
+        "session.inbox.delivery.changed",
         "session.inbox.delivered",
         "session.inbox.cancelled",
         "session.deleted",
@@ -197,8 +239,8 @@ export default Plugin.define({
       editor.add({
         name: "wait",
         description:
-          "Pause until a bounded timeout, a current-session user message, or a TUI toast. " +
-          "Current-session user messages always interrupt the wait, including timeout and toast waits. " +
+          "Pause until a bounded timeout, a current-session user message, an immediate session notification, or a TUI toast. " +
+          "Current-session user messages and synthetic notices sent with steer delivery interrupt every wait mode. " +
           "Use this instead of shell sleep commands when no other useful work is available.",
         input: {
           type: "object",
