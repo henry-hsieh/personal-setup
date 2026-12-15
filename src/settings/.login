@@ -21,7 +21,12 @@ if ( ! $?XDG_STATE_HOME ) then
 endif
 if ( ! $?XDG_CACHE_HOME ) then
   setenv XDG_CACHE_HOME "$HOME/.cache"
+else if ( "$XDG_CACHE_HOME" == "" ) then
+  setenv XDG_CACHE_HOME "$HOME/.cache"
 endif
+
+# Python bytecode cache
+setenv PYTHONPYCACHEPREFIX "${XDG_CACHE_HOME}/pycache"
 
 # Kata
 if ( ! $?KATA_HOME ) then
