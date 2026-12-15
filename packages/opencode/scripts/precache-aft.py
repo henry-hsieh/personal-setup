@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Pre-download AFT's embedding model and ONNX Runtime for offline (airgap) use.
+"""Pre-download AFT's model, ONNX Runtime, and SystemVerilog grammar for offline use.
 
-Mirrors exactly what the AFT daemon would fetch on first semantic-search use:
+Mirrors AFT's on-demand cache layout:
 
 * Embedding model Qdrant/all-MiniLM-L6-v2-onnx into the HF-hub-style layout
   <storage>/semantic/models/models--<namespace>--<name>/ (refs/ snapshots/
@@ -10,10 +10,11 @@ Mirrors exactly what the AFT daemon would fetch on first semantic-search use:
 * ONNX Runtime (version determined at build time from AFT source) shared
   libraries plus the .aft-onnx-installed marker into
   <storage>/onnxruntime/<version>/.
+* The SystemVerilog grammar from the pinned AFT release manifest into
+  <storage>/grammars/<sha256>.wasm, with its SHA-256 for login-time seeding.
 
 <storage> is $HOME/.local/share/cortexkit/aft — the AFT daemon's default
-storage root on Linux. Both trees ship in the release archive so the airgap
-machine never hits the network.
+storage root on Linux. These trees ship in the release archive.
 """
 
 import hashlib
@@ -24,10 +25,12 @@ import os
 import re
 import sys
 import tarfile
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
+from pathlib import Path
 
 REPO = "Qdrant/all-MiniLM-L6-v2-onnx"
 # hf-hub Rust crate (what fastembed/AFT uses) names cache dirs
@@ -35,6 +38,11 @@ REPO = "Qdrant/all-MiniLM-L6-v2-onnx"
 HUB_REPO = REPO.replace("/", "--")
 FILES = ["model.onnx", "tokenizer.json"]
 HF = "https://huggingface.co"
+AFT_MANIFEST_URL = (
+    "https://raw.githubusercontent.com/cortexkit/aft/v%s/"
+    "crates/aft-parse/src/grammar/manifest.json"
+)
+AFT_RELEASE_URL = "https://github.com/cortexkit/aft/releases/download/"
 
 
 def fetch(url):
@@ -191,10 +199,64 @@ def precache_model(storage):
         fh.write(rev)
 
 
-def main(ort_version, expected_sha256):
-    """Pre-download AFT embedding model and ONNX Runtime for offline use."""
+def precache_systemverilog(storage, aft_version):
+    """Verify and cache the SystemVerilog grammar for the installed AFT version."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", aft_version):
+        raise RuntimeError(
+            f"Expected a pinned AFT release version, got {aft_version!r}"
+        )
+    grammars = json.loads(fetch(AFT_MANIFEST_URL % aft_version))["grammars"]
+    grammar = next(
+        (entry for entry in grammars if entry["language"] == "systemverilog"), None
+    )
+    if grammar is None:
+        raise RuntimeError(f"AFT {aft_version} manifest has no SystemVerilog grammar")
+
+    sha256 = grammar["sha256"]
+    size = grammar["size"]
+    url = grammar["url"]
+    if (
+        not re.fullmatch(r"[0-9a-f]{64}", sha256)
+        or not isinstance(size, int)
+        or size <= 0
+    ):
+        raise RuntimeError("Invalid AFT SystemVerilog grammar pin")
+    filename = f"{sha256}.wasm"
+    release_asset = (
+        rf"{re.escape(AFT_RELEASE_URL)}grammars-[0-9]+/{re.escape(filename)}"
+    )
+    if not re.fullmatch(release_asset, url):
+        raise RuntimeError("Unexpected AFT SystemVerilog grammar asset URL")
+
+    cache_dir = Path(storage) / "grammars"
+    path = cache_dir / filename
+    cached_matches = False
+    if not path.is_symlink() and path.is_file() and path.stat().st_size == size:
+        with path.open("rb") as cached:
+            cached_matches = hashlib.file_digest(cached, "sha256").hexdigest() == sha256
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache_dir, prefix=".precache-") as staging:
+        if not cached_matches:
+            data = fetch(url)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != sha256:
+                raise RuntimeError(
+                    "AFT SystemVerilog grammar does not match the release manifest"
+                )
+            staged = Path(staging) / filename
+            staged.write_bytes(data)
+            staged.replace(path)
+
+        pin = Path(staging) / "systemverilog.sha256"
+        pin.write_text(f"{sha256}\n", encoding="ascii")
+        pin.replace(cache_dir / pin.name)
+
+
+def main(ort_version, expected_sha256, aft_version):
+    """Pre-download AFT's offline assets into the staged home directory."""
     storage = os.path.expanduser("~/.local/share/cortexkit/aft")
     precache_model(storage)
+    precache_systemverilog(storage, aft_version)
 
     ort_dir = os.path.join(storage, "onnxruntime", ort_version)
     lib_path = os.path.join(ort_dir, "libonnxruntime.so.%s" % ort_version)
@@ -249,8 +311,10 @@ def main(ort_version, expected_sha256):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: precache-aft.py <aft-bridge-onnx-runtime.js>")
+    if len(sys.argv) != 3:
+        raise SystemExit(
+            "Usage: precache-aft.py <aft-bridge-onnx-runtime.js> <aft-version>"
+        )
     with open(sys.argv[1]) as bridge:
         version, library_sha256 = bridge_runtime(bridge.read())
-    main(version, library_sha256)
+    main(version, library_sha256, sys.argv[2])

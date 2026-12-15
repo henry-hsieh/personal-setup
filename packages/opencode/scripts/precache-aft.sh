@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Pre-download AFT's embedding model + ONNX Runtime into the release
-## archive so the airgap environment serves them from cache on first use.
+## Stage AFT's embedding model, ONNX Runtime, and SystemVerilog grammar in the
+## release archive for offline use.
 
 set -euo pipefail
 
@@ -13,5 +13,5 @@ if [[ "${PLUGIN}" != @cortexkit/aft-opencode@* ]]; then
 fi
 
 BRIDGE="${PLUGIN_PATH}/node_modules/@cortexkit/aft-bridge/dist/onnx-runtime.js"
-python3 "${SCRIPT_DIR}/precache-aft.py" "${BRIDGE}"
-echo "[opencode] AFT embedding model + ONNX Runtime pre-downloaded"
+python3 "${SCRIPT_DIR}/precache-aft.py" "${BRIDGE}" "${PLUGIN##*@}"
+echo "[opencode] AFT embedding model, ONNX Runtime, and SystemVerilog grammar pre-downloaded"
