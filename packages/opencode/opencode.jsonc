@@ -11,7 +11,7 @@
   },
   "plugins": [
     "@cortexkit/opencode-magic-context@0.49.143",
-    "@cortexkit/aft-opencode@0.73.3",
+    "@cortexkit/aft-opencode@0.74.0",
     "@hueyexe/opencode-ensemble@0.23.0",
     "@bybrawe/opencode-goal@1.4.0",
     "@bybrawe/opencode-loop@0.7.0",

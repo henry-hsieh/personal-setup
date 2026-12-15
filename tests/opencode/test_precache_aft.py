@@ -1,4 +1,4 @@
-"""Tests for the AFT ONNX Runtime NuGet precache."""
+"""Tests for AFT's offline asset precache."""
 
 import base64
 import hashlib
@@ -15,9 +15,11 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-SCRIPT = (
-    Path(__file__).resolve().parents[2] / "packages/opencode/scripts/precache-aft.py"
-)
+REPO = Path(__file__).resolve().parents[2]
+SCRIPT = REPO / "packages/opencode/scripts/precache-aft.py"
+STORAGE_INIT = REPO / "src/settings/.local/share/scripts/aft-storage-init.sh"
+# The login script uses this base; tests create their own private directory under it.
+SHM_ROOT = Path("/dev/shm")  # noqa: S108
 SPEC = importlib.util.spec_from_file_location("precache_aft", SCRIPT)
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError("Unable to load AFT precache script")
@@ -31,6 +33,20 @@ LIB = b"main library"
 PROVIDERS = b"providers library"
 PIN = hashlib.sha256(LIB).hexdigest()
 REVISION = "a" * 40
+AFT_VERSION = "0.74.0"
+MANIFEST_URL = aft.AFT_MANIFEST_URL % AFT_VERSION
+WASM = b"fixture grammar"
+WASM_HASH = hashlib.sha256(WASM).hexdigest()
+GRAMMAR_URL = f"{aft.AFT_RELEASE_URL}grammars-1/{WASM_HASH}.wasm"
+GRAMMAR = {
+    "language": "systemverilog",
+    "sha256": WASM_HASH,
+    "size": len(WASM),
+    "url": GRAMMAR_URL,
+}
+MANIFEST = json.dumps(
+    {"grammars": [{"language": "luau"}, GRAMMAR, {"language": "hlsl"}]}
+)
 BRIDGE = (
     """const ORT_VERSION = "1.24.4";
 const ORT_PLATFORM_MAP = { darwin: { arm64: { librarySha256: "other" } },
@@ -175,6 +191,10 @@ class PrecacheAftTests(unittest.TestCase):
         checksum = base64.b64encode(hashlib.sha512(data).digest())
 
         def fetch(url):
+            if url == MANIFEST_URL:
+                return MANIFEST.encode()
+            if url == GRAMMAR_URL:
+                return WASM
             if "github.com" in url:
                 raise OSError("GitHub unavailable")
             if url.endswith(".nupkg"):
@@ -196,8 +216,12 @@ class PrecacheAftTests(unittest.TestCase):
             patch.dict(os.environ, {"HOME": home}),
             patch.object(aft, "fetch", side_effect=fetch),
         ):
-            aft.main("1.24.4", PIN)
+            aft.main("1.24.4", PIN, AFT_VERSION)
             root = Path(home) / ".local/share/cortexkit/aft/onnxruntime/1.24.4"
+            self.assertEqual(
+                (root.parent.parent / "grammars" / f"{WASM_HASH}.wasm").read_bytes(),
+                WASM,
+            )
             self.assertEqual((root / "libonnxruntime.so").read_bytes(), LIB)
             self.assertEqual(
                 (root / "libonnxruntime_providers_shared.so").read_bytes(), PROVIDERS
@@ -205,19 +229,18 @@ class PrecacheAftTests(unittest.TestCase):
             marker = json.loads((root / ".aft-onnx-installed").read_text())
             self.assertEqual(marker["sha256"], PIN)
             self.assertEqual(marker["archiveSha256"], hashlib.sha256(data).hexdigest())
-            with patch.object(
-                aft, "fetch", side_effect=AssertionError("unexpected network request")
-            ):
-                aft.main("1.24.4", PIN)
+            with patch.object(aft, "fetch", return_value=MANIFEST.encode()) as network:
+                aft.main("1.24.4", PIN, AFT_VERSION)
+                network.assert_called_once_with(MANIFEST_URL)
             (root / "libonnxruntime.so.1.24.4").write_bytes(b"wrong")
-            aft.main("1.24.4", PIN)
+            aft.main("1.24.4", PIN, AFT_VERSION)
             self.assertEqual((root / "libonnxruntime.so").read_bytes(), LIB)
 
             for link in ("libonnxruntime.so", "libonnxruntime.so.1"):
                 with self.subTest(link=link):
                     (root / link).unlink()
                     (root / link).symlink_to("libonnxruntime_providers_shared.so")
-                    aft.main("1.24.4", PIN)
+                    aft.main("1.24.4", PIN, AFT_VERSION)
                     self.assertEqual(
                         (root / link).resolve(),
                         (root / "libonnxruntime.so.1.24.4").resolve(),
@@ -234,7 +257,7 @@ class PrecacheAftTests(unittest.TestCase):
             ):
                 with self.subTest(marker=marker):
                     (root / ".aft-onnx-installed").write_text(json.dumps(marker))
-                    aft.main("1.24.4", PIN)
+                    aft.main("1.24.4", PIN, AFT_VERSION)
                     self.assertEqual(
                         json.loads((root / ".aft-onnx-installed").read_text())[
                             "sha256"
@@ -242,7 +265,7 @@ class PrecacheAftTests(unittest.TestCase):
                         PIN,
                     )
 
-            # Exercise the real CLI with a complete cache and networking disabled.
+            # Exercise the CLI with a complete cache and only the manifest available.
             bridge = Path(home) / "onnx-runtime.js"
             bridge.write_text(BRIDGE)
             result = subprocess.run(  # noqa: S603
@@ -250,17 +273,103 @@ class PrecacheAftTests(unittest.TestCase):
                     sys.executable,
                     "-B",
                     "-c",
-                    "import runpy,socket,sys; "
+                    "import io,runpy,socket,sys,urllib.request; "
                     "socket.create_connection=lambda *a,**k: sys.exit('unexpected network'); "
-                    "sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')",
+                    "url,manifest=sys.argv[1:3]; "
+                    "urllib.request.urlopen=lambda req,**kw: io.BytesIO(manifest.encode()) "
+                    "if req.full_url==url else sys.exit('unexpected URL: '+req.full_url); "
+                    "sys.argv=sys.argv[3:]; runpy.run_path(sys.argv[0],run_name='__main__')",
+                    MANIFEST_URL,
+                    MANIFEST,
                     str(SCRIPT),
                     str(bridge),
+                    AFT_VERSION,
                 ],
                 capture_output=True,
                 text=True,
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_grammar_cache_repairs_corruption_and_refuses_invalid_downloads(self):
+        with tempfile.TemporaryDirectory() as storage:
+            cache = Path(storage) / "grammars"
+            cache.mkdir()
+            path = cache / f"{WASM_HASH}.wasm"
+            corrupt = b"x" * len(WASM)
+            path.write_bytes(corrupt)
+
+            for invalid in (WASM[:-1], corrupt):
+                with (
+                    self.subTest(invalid=invalid),
+                    patch.object(aft, "fetch", side_effect=[MANIFEST, invalid]),
+                    self.assertRaisesRegex(
+                        RuntimeError, "does not match the release manifest"
+                    ),
+                ):
+                    aft.precache_systemverilog(storage, AFT_VERSION)
+                self.assertEqual(path.read_bytes(), corrupt)
+
+            with patch.object(aft, "fetch", side_effect=[MANIFEST, WASM]) as network:
+                aft.precache_systemverilog(storage, AFT_VERSION)
+            self.assertEqual(
+                [call.args[0] for call in network.call_args_list],
+                [MANIFEST_URL, GRAMMAR_URL],
+            )
+            self.assertEqual(path.read_bytes(), WASM)
+            pin = cache / "systemverilog.sha256"
+            self.assertEqual(pin.read_text(), f"{WASM_HASH}\n")
+            self.assertEqual(set(cache.iterdir()), {path, pin})
+
+    @unittest.skipUnless(os.access(SHM_ROOT, os.W_OK), "requires writable /dev/shm")
+    def test_login_reuses_verified_copy_and_repairs_corrupt_copy(self):
+        with (
+            tempfile.TemporaryDirectory() as home,
+            tempfile.TemporaryDirectory(dir=SHM_ROOT, prefix="aft-test-") as fast,
+        ):
+            storage = Path(home) / ".local/share/cortexkit/aft"
+            with patch.object(aft, "fetch", side_effect=[MANIFEST, WASM]):
+                aft.precache_systemverilog(storage, AFT_VERSION)
+
+            root = Path(fast) / "aft-storage"
+            root.mkdir(mode=0o700)
+            persistent = storage / "grammars"
+            cache = root / "grammars"
+            cache.symlink_to(persistent)
+
+            def login():
+                result = subprocess.run(  # noqa: S603
+                    ["/bin/bash", str(STORAGE_INIT)],
+                    env={**os.environ, "HOME": home, "USER": Path(fast).name},
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                self.assertEqual(result.stdout.strip(), str(root))
+                return result.stderr
+
+            self.assertEqual(login(), "")
+            self.assertFalse(cache.is_symlink())
+            path = cache / f"{WASM_HASH}.wasm"
+            self.assertEqual(path.read_bytes(), WASM)
+            self.assertEqual(set(cache.iterdir()), {path})
+            inode = path.stat().st_ino
+            self.assertEqual(login(), "")
+            self.assertEqual(path.stat().st_ino, inode)
+
+            other_path = cache / "other.wasm"
+            other_path.write_bytes(b"another grammar")
+            corrupt = b"x" * len(WASM)
+            path.write_bytes(corrupt)
+            self.assertEqual(login(), "")
+            self.assertEqual(path.read_bytes(), WASM)
+            self.assertEqual(other_path.read_bytes(), b"another grammar")
+
+            path.write_bytes(corrupt)
+            (persistent / path.name).write_bytes(b"corrupt source")
+            self.assertIn("Could not seed the SystemVerilog grammar cache", login())
+            self.assertEqual(path.read_bytes(), corrupt)
+            self.assertEqual(set(cache.iterdir()), {path, other_path})
 
     def test_incomplete_model_cache_is_repaired(self):
         def fetch(url):

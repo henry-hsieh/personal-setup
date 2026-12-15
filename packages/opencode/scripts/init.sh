@@ -42,7 +42,7 @@ while IFS= read -r plugin; do
   # Pre-download Magic Context's local embedding model
   bash "${SCRIPT_DIR}/precache-magic-context.sh" "${plugin}" "${PLUGIN_PATH}"
 
-  # Pre-download AFT's embedding model + ONNX Runtime
+  # Pre-download AFT's embedding model, ONNX Runtime, and SystemVerilog grammar
   bash "${SCRIPT_DIR}/precache-aft.sh" "${plugin}" "${PLUGIN_PATH}" "${SCRIPT_DIR}"
 
   # Compile Ensemble's browser-loaded Tailwind CSS
