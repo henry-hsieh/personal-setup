@@ -31,8 +31,8 @@ The agent MUST commit current changes following the Git and Pull Request Guideli
 
 Resolution order:
 1. If `<input_type>` argument is provided, MUST use it.
-2. If `<input_type>` is end with `!`, the commit is a BREAKING-CHANGE commit. Otherwise, the commit is a normal commit.
-3. The `<type>` is `<input_type>` stripping `!`.
+2. If `<input_type>` ends with an exclamation mark, the commit is a BREAKING-CHANGE commit. Otherwise, it is normal.
+3. The `<type>` is `<input_type>` without the trailing exclamation mark, if present.
 4. If current branch matches `<type>-*` pattern (e.g., `feat-nvim-foo`), SHOULD extract type from branch name.
 5. Otherwise, MUST use the `question` tool to ask user to select:
    - `feat`: New feature
@@ -101,6 +101,7 @@ If current branch is `main`, MUST create a new branch.
 - Normal change without category: `<type>: <summary>`
 - BREAKING-CHANGE with category: `<type>(<category>)!: <summary>`
 - BREAKING-CHANGE without category: `<type>!: <summary>`
+- Each line in the commit body MUST be fewer than 100 characters.
 </rules>
 
 </step>
