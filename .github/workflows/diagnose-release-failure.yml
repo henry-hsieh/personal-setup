@@ -18,6 +18,8 @@ jobs:
        ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule') &&
         github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-latest
+    outputs:
+      http_failure_reported: ${{ steps.diagnose.outputs.http_failure_reported }}
     steps:
       - name: Check out diagnostic from the default branch
         uses: actions/checkout@v7
@@ -26,8 +28,39 @@ jobs:
           persist-credentials: false
 
       - name: Diagnose failed release steps
+        id: diagnose
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ github.event.workflow_run.id }}
           RELEASE_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: python3 .github/scripts/diagnose-release-failure.py
+
+  retry:
+    name: Retry failed release jobs
+    needs: diagnose
+    if: >-
+      needs.diagnose.outputs.http_failure_reported == 'true' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    concurrency:
+      group: release-retry-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    steps:
+      - name: Request one retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID"
+          # A manual retry may have started since the completion event.
+          retryable=$(gh api "$endpoint" \
+            --jq '.run_attempt == 1 and .status == "completed" and .conclusion == "failure"')
+          if [[ "$retryable" != true ]]; then
+            echo 'Automatic retry skipped: the first attempt is no longer the latest failed attempt.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          gh api --method POST "$endpoint/rerun-failed-jobs"
+          echo "Requested one retry of failed jobs for Release run $RELEASE_RUN_ID." >> "$GITHUB_STEP_SUMMARY"

@@ -206,6 +206,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result == 'success'
+    outputs:
+      release_created: ${{ steps.create_release.outputs.release_created }}
+      tag_name: ${{ steps.create_release.outputs.tag_name }}
 
     steps:
       - name: Get token
@@ -222,19 +225,31 @@ jobs:
           token: ${{ steps.get_token.outputs.token }}
           release-type: simple
 
+  # Retrying an asset download reuses the successful release job's tag.
+  upload-release:
+    name: Upload release asset
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Download release artifact
-        id: download_release_artifact
-        if: ${{ steps.create_release.outputs.release_created }}
         uses: actions/download-artifact@v8
         with:
           name: release-artifact
           path: build/
 
+      - name: Get token
+        uses: actions/create-github-app-token@v3
+        id: get_token
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.PRIVATE_KEY }}
+
       - name: Upload release asset
-        if: steps.download_release_artifact.outcome == 'success'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.create_release.outputs.tag_name }}
+          tag_name: ${{ needs.release.outputs.tag_name }}
           files: build/personal-setup.xz.sh
           fail_on_unmatched_files: true
           token: ${{ steps.get_token.outputs.token }}
