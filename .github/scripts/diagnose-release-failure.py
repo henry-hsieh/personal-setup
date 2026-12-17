@@ -163,7 +163,9 @@ def markdown_text(value: str) -> str:
     return text.replace("[", "&#91;").replace("]", "&#93;")
 
 
-def summarize(repository_api: str, run_url: str, run_id: int, attempt: int) -> str:
+def summarize(
+    repository_api: str, run_url: str, run_id: int, attempt: int
+) -> tuple[str, bool]:
     lines = [
         "## Release CI failure diagnosis",
         "",
@@ -176,9 +178,10 @@ def summarize(repository_api: str, run_url: str, run_id: int, attempt: int) -> s
         lines.append(
             "Cause undetermined: the source attempt's job list could not be read."
         )
-        return "\n".join(lines)
+        return "\n".join(lines), False
 
     lines.extend([f"**Test matrix:** {test_matrix_summary(jobs)}", ""])
+    matched = False
     failed_jobs = [job for job in jobs if job["conclusion"] == "failure"]
     for job in failed_jobs:
         failed_steps = [
@@ -206,11 +209,13 @@ def summarize(repository_api: str, run_url: str, run_id: int, attempt: int) -> s
             step_label = f"[{markdown_text(step['name'])}]({step_url})"
             step_findings = findings.get(step["number"])
             if step_findings:
+                matched = True
                 for finding in sorted(step_findings):
                     status = f"HTTP {finding.status} ({STATUS_LABELS[finding.status]})"
                     location = markdown_text(finding.location)
                     lines.append(
-                        f"- {step_label}: **{status}** during {finding.operation} (<code>{location}</code>)."
+                        f"- {step_label}: log reports **{status}** during {finding.operation} "
+                        f"(<code>{location}</code>)."
                     )
             elif step["name"] in DOWNLOAD_STEPS and not logs_available:
                 lines.append(
@@ -218,14 +223,14 @@ def summarize(repository_api: str, run_url: str, run_id: int, attempt: int) -> s
                 )
             else:
                 lines.append(
-                    f"- {step_label}: failed; no confirmed release-related HTTP 403 or 504."
+                    f"- {step_label}: failed; no matching release-related HTTP 403 or 504 identified."
                 )
         lines.append("")
     if not failed_jobs:
         lines.append(
             "Cause undetermined: no failed jobs were reported for this attempt."
         )
-    return "\n".join(lines)
+    return "\n".join(lines), matched
 
 
 def main() -> None:
@@ -233,9 +238,11 @@ def main() -> None:
     run_id = int(os.environ["RELEASE_RUN_ID"])
     attempt = int(os.environ["RELEASE_RUN_ATTEMPT"])
     run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repository}/actions/runs/{run_id}"
-    report = summarize(f"/repos/{repository}", run_url, run_id, attempt)
+    report, matched = summarize(f"/repos/{repository}", run_url, run_id, attempt)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         print(report, file=summary)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        print(f"http_failure_reported={str(matched).lower()}", file=output)
 
 
 if __name__ == "__main__":
