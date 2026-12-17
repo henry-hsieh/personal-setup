@@ -15,6 +15,7 @@ import zipfile
 import glob
 from pathlib import Path
 from typing import Dict, List, Optional, Union, Set
+from urllib.parse import urlsplit
 
 # Third-party imports
 import requests
@@ -572,6 +573,16 @@ class PackageBuilder:
     # File Download Logic
     # ==========================
 
+    @staticmethod
+    def _download_http_error(url: str, error: requests.HTTPError) -> RuntimeError:
+        source = urlsplit(url)
+        location = f"{source.hostname}{source.path}"
+        response = error.response
+        if response is None:
+            return RuntimeError(f"Failed to download {location}: HTTP error")
+        host = urlsplit(response.url or url).hostname
+        return RuntimeError(f"Failed to download {location}: HTTP {response.status_code} from {host}")
+
     def download_file(self, url: str, version: str, name: str, checksum_source: str) -> Path:
         """Download a file from a URL with checksum verification.
 
@@ -662,7 +673,7 @@ class PackageBuilder:
         retryer = tenacity.Retrying(
             stop=tenacity.stop_after_attempt(self.retry),
             wait=tenacity.wait_exponential(multiplier=1, min=1, max=5),
-            retry=tenacity.retry_if_exception_type(requests.RequestException)
+            retry=tenacity.retry_if_exception_type(requests.RequestException),
         )
 
         def _do_download():
@@ -673,7 +684,13 @@ class PackageBuilder:
                 for chunk in r.iter_content(chunk_size=8192):
                     f.write(chunk)
 
-        retryer(_do_download)
+        try:
+            retryer(_do_download)
+        except tenacity.RetryError as error:
+            final_error = error.last_attempt.exception()
+            if isinstance(final_error, requests.HTTPError):
+                raise self._download_http_error(actual_url, final_error) from final_error
+            raise
 
         # 4. Verify & Commit
         computed_sha = self.compute_sha256(part_filepath)
@@ -849,6 +866,8 @@ class PackageBuilder:
                     r.raise_for_status()
                     with open(dst, 'wb') as f:
                         f.write(r.content)
+                except requests.HTTPError as error:
+                    raise self._download_http_error(src, error) from error
                 except requests.RequestException as e:
                      raise RuntimeError(f"Failed to download resource {src}: {e}")
             else:
