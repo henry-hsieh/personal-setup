@@ -137,7 +137,6 @@
             packageNameTemplate: 'jorgebucaran/fisher',
             datasourceTemplate: 'github-releases',
             versioningTemplate: 'semver',
-            extractVersionTemplate: '^v?(?<version>.*?)$',
         },
     ],
     customDatasources: {
@@ -160,6 +159,7 @@
             "matchDatasources": ["github-releases"],
             "matchPackageNames": ["jorgebucaran/fisher"],
             "groupName": "Fisher",
+            "extractVersion": "^(?<version>.+)$",
         },
         {
             "matchManagers": ["custom.regex"],
