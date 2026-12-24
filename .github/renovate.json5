@@ -124,6 +124,21 @@
             ],
             datasourceTemplate: '{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}',
         },
+        {
+            description: 'Fisher self-install tag',
+            customType: 'regex',
+            managerFilePatterns: [
+                '/^src\\/settings\\/\\.config\\/fish\\/fish_plugins$/',
+            ],
+            matchStrings: [
+                '(?:^|\\r?\\n)jorgebucaran/fisher@(?<currentValue>[^\\s#]+)(?:\\r?\\n|$)',
+            ],
+            depNameTemplate: 'fisher',
+            packageNameTemplate: 'jorgebucaran/fisher',
+            datasourceTemplate: 'github-releases',
+            versioningTemplate: 'semver',
+            extractVersionTemplate: '^v?(?<version>.*?)$',
+        },
     ],
     customDatasources: {
         unofficial_node: {
@@ -140,6 +155,12 @@
         },
     },
     "packageRules": [
+        {
+            "matchManagers": ["custom.regex"],
+            "matchDatasources": ["github-releases"],
+            "matchPackageNames": ["jorgebucaran/fisher"],
+            "groupName": "Fisher",
+        },
         {
             "matchManagers": ["custom.regex"],
             "matchFileNames": ["/packages/opencode/skills\\.yaml$/"],
