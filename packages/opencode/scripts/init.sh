@@ -15,10 +15,9 @@ OPENCODE_CONFIG_DIR="$HOME/.config/opencode/"
 rm -rf "$OPENCODE_CONFIG_DIR"/node_modules/
 rm -rf "$OPENCODE_CONFIG_DIR"/package.json
 rm -rf "$OPENCODE_CONFIG_DIR"/package-lock.json
+# Remove the lockfile left by earlier builds that used Bun.
 rm -rf "$OPENCODE_CONFIG_DIR"/bun.lock
-cd "${OPENCODE_CONFIG_DIR}"
-bun add --exact "@opencode/plugin@${VERSION}" "@opencode/ai@${VERSION}" solid-js
-npm install --package-lock-only
+npm --prefix "$OPENCODE_CONFIG_DIR" install --save-exact "@opencode/plugin@${VERSION}" "@opencode/ai@${VERSION}" solid-js
 
 # OpenCode v2 selects the highest numeric generation under each npm spec.
 OPENCODE_PLUGIN_DIR="$HOME/.cache/opencode/npm/"
@@ -35,9 +34,7 @@ fi
 while IFS= read -r plugin; do
   PLUGIN_PATH="${OPENCODE_PLUGIN_DIR}/${plugin}/1"
   mkdir -p "${PLUGIN_PATH}"
-  cd "${PLUGIN_PATH}"
-  bun add --exact "${plugin}"
-  npm install --package-lock-only
+  npm --prefix "$PLUGIN_PATH" install --save-exact "${plugin}"
 
   # Pre-download Magic Context's local embedding model
   bash "${SCRIPT_DIR}/precache-magic-context.sh" "${plugin}" "${PLUGIN_PATH}"
