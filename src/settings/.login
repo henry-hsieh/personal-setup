@@ -46,6 +46,13 @@ endif
 setenv JAVA_HOME "$HOME/.local/lib/java"
 setenv PATH "$JAVA_HOME/bin:$PATH"
 
+# TLA+ model checker
+if ( ! $?TLA2TOOLS ) then
+  setenv TLA2TOOLS "$HOME/.local/share/tlaplus/tla2tools.jar"
+else if ( "$TLA2TOOLS" == "" ) then
+  setenv TLA2TOOLS "$HOME/.local/share/tlaplus/tla2tools.jar"
+endif
+
 # Rustup and Cargo
 setenv RUSTUP_HOME "$HOME/.local/rustup"
 setenv CARGO_HOME "$HOME/.local/cargo"
