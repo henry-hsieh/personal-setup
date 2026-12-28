@@ -97,3 +97,24 @@ test.skipIf(!Bun.which("rsync"))("fast-test exclusion preserves installed TUI pr
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test("upgrade preserves customized retired skills and unrelated skills", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "opencode-skills-upgrade-"))
+  const retired = path.join(root, ".config/opencode/skills/opencode-ensemble")
+  const unrelated = path.join(root, ".config/opencode/skills/custom-skill")
+  mkdirSync(retired, { recursive: true })
+  mkdirSync(unrelated, { recursive: true })
+  writeFileSync(path.join(retired, "SKILL.md"), "user-customized skill\n")
+  writeFileSync(path.join(unrelated, "SKILL.md"), "user skill\n")
+  try {
+    const result = spawnSync("bash", [path.resolve(import.meta.dir, "../../src/pre-install.sh")], {
+      cwd: root,
+      encoding: "utf8",
+    })
+    expect(result.status).toBe(0)
+    expect(readFileSync(path.join(retired, "SKILL.md"), "utf8")).toBe("user-customized skill\n")
+    expect(readFileSync(path.join(unrelated, "SKILL.md"), "utf8")).toBe("user skill\n")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

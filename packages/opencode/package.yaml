@@ -14,7 +14,7 @@ files:
     dst: .config/opencode/opencode.jsonc
 test:
   type: cmd
-  cmd: "opencode --version && test -d \"$HOME/.config/opencode/skills/opencode-ensemble\" && test -d \"$HOME/.config/opencode/skills/uv-package-manager\" && bun test \"$ROOT_DIR/tests/opencode/wait.test.ts\" \"$ROOT_DIR/tests/opencode/wait-plugin.test.ts\" \"$ROOT_DIR/tests/opencode/wait-tui.test.ts\" \"$ROOT_DIR/tests/opencode/kata.test.ts\" \"$ROOT_DIR/tests/opencode/pca.test.ts\" \"$ROOT_DIR/tests/opencode/legacy-cleanup.test.ts\" \"$ROOT_DIR/tests/opencode/precache-magic-context.test.ts\""
+  cmd: "opencode --version && test -d \"$HOME/.config/opencode/skills/uv-package-manager\" && bun test \"$ROOT_DIR/tests/opencode/wait.test.ts\" \"$ROOT_DIR/tests/opencode/wait-plugin.test.ts\" \"$ROOT_DIR/tests/opencode/wait-tui.test.ts\" \"$ROOT_DIR/tests/opencode/kata.test.ts\" \"$ROOT_DIR/tests/opencode/pca.test.ts\" \"$ROOT_DIR/tests/opencode/legacy-cleanup.test.ts\" \"$ROOT_DIR/tests/opencode/precache-magic-context.test.ts\""
 init_cmds:
   - |
     bash {pkg_dir}/scripts/init.sh {version}

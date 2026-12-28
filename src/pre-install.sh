@@ -117,6 +117,29 @@ f548cc9db9c35f0561d47e56da3946f8560401a0524e03592608a9f08c8d1115 plugins/kata/ka
 1927d3bb7bb54cc558c694cd3e1a7cc64027742af82e2d5c04c4e8c5267a3e45 tui.jsonc
 LEGACY_OPENCODE_ARTIFACTS
 
+# Remove the retired Ensemble skill only when the entire directory matches a
+# previously shipped snapshot. Keep modified skills, extra files and symlinks.
+ensemble_skill="$INSTALL_DIR/.config/opencode/skills/opencode-ensemble"
+if [[ -d "$ensemble_skill" && ! -L "$ensemble_skill" &&
+    ! -L "$INSTALL_DIR/.config" && ! -L "$INSTALL_DIR/.config/opencode" &&
+    ! -L "$INSTALL_DIR/.config/opencode/skills" ]]; then
+  if (
+    cd "$ensemble_skill" || exit 1
+    set -o pipefail
+    [[ -z "$(find . ! -type f ! -type d -print -quit)" ]] || exit 1
+    [[ -z "$(find . -type d ! -path . ! -path ./references -print -quit)" ]] || exit 1
+    fingerprint=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) || exit 1
+    case "${fingerprint%% *}" in
+      # Shipped revisions 5e21e03 and f52c2af (also used by earlier pins).
+      76a9362290a2823c3e4b65fac66381d3af71baa197bb5b560ed7e5e1ef1d73ae|4a9f5d312e12f43b05dbfaeef2b351ba100da1ef97be68ff99c39c1b71f7009d)
+        exit 0 ;;
+      *) exit 1 ;;
+    esac
+  ); then
+    rm -rf -- "$ensemble_skill"
+  fi
+fi
+
 rm -rf "$INSTALL_DIR/.local/share/personal-setup"
 rm -rf "$INSTALL_DIR/.local/share/nvim/runtime"
 rm -rf "$INSTALL_DIR/.local/share/scripts/zoxide-b.csh"

@@ -12,9 +12,6 @@
   "plugins": [
     "@cortexkit/opencode-magic-context@0.49.181",
     "@cortexkit/aft-opencode@0.77.2",
-    "@hueyexe/opencode-ensemble@0.23.0",
-    "@bybrawe/opencode-goal@1.4.0",
-    "@bybrawe/opencode-loop@0.7.0",
     {
       "package": "./plugins/wait"
     },
@@ -33,11 +30,6 @@
     {
       "action": "external_directory",
       "resource": "{env:CARGO_HOME}/registry/**",
-      "effect": "allow"
-    },
-    {
-      "action": "external_directory",
-      "resource": "~/.local/share/opencode/worktree/*",
       "effect": "allow"
     },
     {

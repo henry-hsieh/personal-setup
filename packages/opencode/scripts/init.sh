@@ -42,9 +42,6 @@ while IFS= read -r plugin; do
   # Pre-download AFT's embedding model, ONNX Runtime, and SystemVerilog grammar
   bash "${SCRIPT_DIR}/precache-aft.sh" "${plugin}" "${PLUGIN_PATH}" "${SCRIPT_DIR}"
 
-  # Compile Ensemble's browser-loaded Tailwind CSS
-  bash "${SCRIPT_DIR}/build-ensemble-tailwind.sh" "${plugin}" "${PLUGIN_PATH}" "${SCRIPT_DIR}"
-
 done <<< "$PLUGIN_LIST"
 
 # 3. Install pre-pinned OpenCode agent skills (see skills.yaml)
