@@ -123,6 +123,15 @@ if [[ -f "$AFT_SOURCE" ]]; then
     fi
 fi
 
+# --- Configure pstack ---
+# The model sheet is user-owned after the first install.
+PSTACK_MODELS="$INSTALL_DIR/.config/opencode/pstack-models.md"
+PSTACK_DEFAULT_MODELS="$INSTALL_DIR/.local/share/personal-setup/pstack/pstack-models.md"
+if [[ -f "$PSTACK_DEFAULT_MODELS" && ! -e "$PSTACK_MODELS" && ! -L "$PSTACK_MODELS" ]]; then
+    mkdir -p "$(dirname "$PSTACK_MODELS")"
+    cp -n "$PSTACK_DEFAULT_MODELS" "$PSTACK_MODELS"
+fi
+
 echo -e "\n===================================================================="
 echo -e "Installation completed successfully!"
 echo -e "Please refer to following link for post-installation guides:"
