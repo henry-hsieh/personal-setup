@@ -1,0 +1,31 @@
+name: pstack
+version: 1.0.3
+datasource: github-tags
+package: michael-denyer/pstack-claude
+url: https://github.com/michael-denyer/pstack-claude.git
+extract: false
+checksum_source: git-refs
+files:
+  - src: plugins/pstack/opencode
+    dst: .local/share/personal-setup/pstack/opencode
+  - src: plugins/pstack/skills
+    dst: .local/share/personal-setup/pstack/skills
+  - src: plugins/pstack/agents
+    dst: .local/share/personal-setup/pstack/agents
+  - src: plugins/pstack/lib
+    dst: .local/share/personal-setup/pstack/lib
+  - src: plugins/pstack/hooks/session-start-opencode.md
+    dst: .local/share/personal-setup/pstack/hooks/session-start-opencode.md
+  - src: plugins/pstack/LICENSE
+    dst: .local/share/personal-setup/pstack/LICENSE
+  - src: plugins/pstack/models.json
+    dst: .local/share/personal-setup/pstack/models.json
+  - src: plugins/pstack/README.md
+    dst: .local/share/personal-setup/pstack/README.md
+  - src: "{pkg_dir}/pstack-models.md"
+    dst: .local/share/personal-setup/pstack/pstack-models.md
+init_cmds:
+  - bash "{pkg_dir}/precache-pstack.sh"
+test:
+  type: cmd
+  cmd: bun test "$ROOT_DIR/tests/opencode/pstack.test.ts"
