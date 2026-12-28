@@ -23,11 +23,14 @@ all: build release
 
 build:
     mkdir -p {{host_cache_dir}}/cargo/registry {{host_cache_dir}}/rustup/downloads
+    mkdir -p "{{host_cache_dir}}/go/build" "{{host_cache_dir}}/go/mod"
     docker run -t \
         --cap-add SYS_ADMIN --device /dev/fuse --security-opt apparmor:unconfined \
         -e TARGET_UID={{`id -u`}} \
         -e TARGET_GID={{`id -g`}} \
         -e TARGET_USER={{`id -un`}} \
+        -e "GOCACHE=/home/{{`id -un`}}/{{cache_dir}}/go/build" \
+        -e "GOMODCACHE=/home/{{`id -un`}}/{{cache_dir}}/go/mod" \
         -e GITHUB_TOKEN={{env_var_or_default("GITHUB_TOKEN", "")}} \
         -v {{justfile_directory()}}:{{justfile_directory()}} \
         -v {{host_cache_dir}}:/home/{{`id -un`}}/{{cache_dir}} \
