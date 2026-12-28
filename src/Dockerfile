@@ -31,6 +31,10 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- --default-toolchain nightly --no-m
     chmod -R a+rX $RUSTUP_HOME
 ENV CARGO_HOME=
 
+# Go (build portable, statically linked Go tools)
+COPY --from=golang:1.27 /usr/local/go /usr/local/go
+ENV PATH="/usr/local/go/bin:$PATH"
+
 # UV
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR="/opt/uv-python"

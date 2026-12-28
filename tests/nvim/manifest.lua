@@ -5,6 +5,14 @@ return {
     { name = "nvim-ufo", modes = { "load", "call" }, call = { fn = "ufo.closeAllFolds" } },
     { name = "mason.nvim", modes = { "load", "health" } },
     { name = "gitsigns.nvim", modes = { "load", "call" }, call = { fn = "gitsigns.actions.reset_buffer" } },
+    {
+      name = "ec",
+      modes = { "load", "vim-plugin" },
+      vim_plugin = {
+        exists = ":Ec",
+        cmd = 'lua assert(vim.fn.executable("ec") == 1)',
+      },
+    },
     { name = "blink.cmp", modes = { "load", "health" } },
     { name = "lualine.nvim", modes = { "load", "call" }, call = { fn = "lualine.refresh" } },
     { name = "Comment.nvim", modes = { "load", "health" } },

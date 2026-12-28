@@ -1,0 +1,16 @@
+name: ec
+version: 0.4.4
+datasource: github-releases
+package: chojs23/ec
+url: https://github.com/chojs23/ec.git
+checksum_source: git-refs
+# The upstream Linux binary requires glibc 2.34; build without CGO for portability.
+build_cmds:
+  - CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v{version}" -o ec ./cmd/ec
+files:
+  - src: ec
+    dst: .local/bin/ec
+    chmod: "755"
+test:
+  type: cmd
+  cmd: ec --version && bash "$ROOT_DIR/tests/utils/ec.sh"
