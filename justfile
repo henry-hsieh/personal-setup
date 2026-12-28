@@ -54,7 +54,7 @@ release: _generate_exclude
     else
         VERSION="unknown"
     fi
-    cd {{build_dir}} && makeself.sh --xz --base64 --threads {{parallel}} --notemp --quiet --nox11 --sha256 \
+    cd {{build_dir}} && makeself.sh --xz --threads {{parallel}} --notemp --quiet --nox11 --sha256 \
         --tar-format posix --tar-extra "{{static_exclude_flags}} --exclude-from={{build_dir}}/exclude.list" \
         --target personal-setup-$VERSION --preextract "{{src_dir}}/pre-install.sh" \
         "{{output_dir}}" \
