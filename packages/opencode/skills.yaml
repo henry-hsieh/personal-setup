@@ -17,13 +17,6 @@
 skills:
   - datasource: git-refs
     branch: main
-    version: 5e21e03c9f25f00b1ce6bdfb40414132f410ac1f
-    package: hueyexe/opencode-ensemble
-    src: .agents/skills/opencode-ensemble
-    dst: .config/opencode/skills/opencode-ensemble
-    name: opencode-ensemble
-  - datasource: git-refs
-    branch: main
     version: 6bd882757248cbe78282d8625b61fec169bf3045
     package: wshobson/agents
     src: plugins/python-development/skills/uv-package-manager
