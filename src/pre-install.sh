@@ -131,7 +131,8 @@ if [[ -d "$ensemble_skill" && ! -L "$ensemble_skill" &&
     fingerprint=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) || exit 1
     case "${fingerprint%% *}" in
       # Shipped revisions 5e21e03 and f52c2af (also used by earlier pins).
-      76a9362290a2823c3e4b65fac66381d3af71baa197bb5b560ed7e5e1ef1d73ae|4a9f5d312e12f43b05dbfaeef2b351ba100da1ef97be68ff99c39c1b71f7009d)
+      76a9362290a2823c3e4b65fac66381d3af71baa197bb5b560ed7e5e1ef1d73ae|\
+      4a9f5d312e12f43b05dbfaeef2b351ba100da1ef97be68ff99c39c1b71f7009d)
         exit 0 ;;
       *) exit 1 ;;
     esac
