@@ -1,0 +1,16 @@
+name: tlaplus
+version: 1.7.4
+datasource: github-releases
+package: tlaplus/tlaplus
+url: https://github.com/tlaplus/tlaplus/releases/download/v{version}/tla2tools.jar
+extract: false
+# This older release has no GitHub asset digest. Match pstack's pinned TLC.
+checksum_source: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+files:
+  - src: .
+    dst: .local/share/tlaplus/tla2tools.jar
+init_cmds:
+  - install -m 755 "{pkg_dir}/tlc" "$HOME/.local/bin/tlc"
+test:
+  type: cmd
+  cmd: bash "$ROOT_DIR/tests/tlaplus/tlc.test.sh"

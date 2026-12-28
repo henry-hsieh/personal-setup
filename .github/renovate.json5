@@ -155,6 +155,11 @@
     },
     "packageRules": [
         {
+            // TLC 1.7.4 has no asset digest. Change the pin and verified checksum together.
+            "matchPackageNames": ["tlaplus/tlaplus"],
+            "allowedVersions": "1.7.4",
+        },
+        {
             "matchManagers": ["custom.regex"],
             "matchDatasources": ["github-releases"],
             "matchPackageNames": ["jorgebucaran/fisher"],

@@ -33,6 +33,9 @@ fi
 export JAVA_HOME="$HOME/.local/lib/java"
 export PATH="$JAVA_HOME/bin:$PATH"
 
+# TLA+ model checker
+export TLA2TOOLS="${TLA2TOOLS:-$HOME/.local/share/tlaplus/tla2tools.jar}"
+
 # Rustup and Cargo
 export RUSTUP_HOME="$HOME/.local/rustup"
 export CARGO_HOME="$HOME/.local/cargo"

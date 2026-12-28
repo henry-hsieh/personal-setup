@@ -1,3 +1,8 @@
+# TLA+ model checker (preserve an explicit user override).
+if not set -q TLA2TOOLS; or test -z "$TLA2TOOLS"
+  set -gx TLA2TOOLS "$HOME/.local/share/tlaplus/tla2tools.jar"
+end
+
 if status is-login
   set -gx DELTA_FEATURES "+side-by-side"
 end
