@@ -98,6 +98,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: just
 
+      - name: Check release asset size
+        shell: bash
+        run: |
+          asset=build/personal-setup.xz.sh
+          size=$(stat -c %s "$asset")
+          limit=2147483648
+          echo "$asset is $size bytes (GitHub requires less than $limit bytes per release asset)"
+          if (( size >= limit )); then
+            echo "::error file=$asset::Release asset is $size bytes and must be smaller than $limit bytes."
+            exit 1
+          fi
+
       - name: Save build cache
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@v6
