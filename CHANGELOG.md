@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.7.1](https://github.com/henry-hsieh/personal-setup/compare/v2.7.0...v2.7.1) (2026-12-28)
+
+
+### Features
+
+* **@cortexkit/aft-opencode:** bump version to v0.77.1 ([#1791](https://github.com/henry-hsieh/personal-setup/issues/1791)) ([4db069f](https://github.com/henry-hsieh/personal-setup/commit/4db069fedc23d0165b508d447bc29d9dc9259f65))
+
+
+### Bug Fixes
+
+* **release:** keep installer below GitHub asset limit ([#1792](https://github.com/henry-hsieh/personal-setup/issues/1792)) ([70fc55a](https://github.com/henry-hsieh/personal-setup/commit/70fc55a436e52d5f6bbde0b8045a7a7caba66ecf))
+
 ## [2.7.0](https://github.com/henry-hsieh/personal-setup/compare/v2.6.0...v2.7.0) (2026-12-28)
 
 
