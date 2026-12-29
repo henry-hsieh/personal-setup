@@ -62,6 +62,26 @@ By default, `XDG_CONFIG_HOME` is set to `~/.config`.
 
 - `${XDG_CONFIG_HOME}/git/custom.gitconfig`: Included via `[include]` in the global git config.
 
+#### Diff and merge tools
+
+- `git vd`: Review changes with Git's built-in `nvimdiff` tool.
+- `git vm`: Resolve conflicts using Git's built-in `nvimdiff` merge layout.
+- `git vm -t ec`: Resolve conflicts interactively with [Easy Conflict](https://github.com/chojs23/ec).
+- `ec` (or `:Ec` / `<leader>gr` in Neovim): Browse repository diffs
+  and resolve conflicts without automatically staging files.
+
+If the merge result is unchanged after quitting nvimdiff, Git asks whether
+the merge was successful. Answer `n` to leave the file unresolved.
+
+In standalone EC, use `n` / `p` to skip or revisit conflicts and `w` to save
+partial resolutions before returning to the file selector. Stage the fully
+resolved files with `git add` before continuing the merge or rebase.
+When EC runs as Git's merge tool, Git stages the file only on success and
+may restore the original file if EC exits with unresolved conflicts.
+
+After upgrading an existing Neovim installation, run `:Lazy clean` to remove
+plugins that are no longer configured.
+
 ### Tmux Customization
 
 - `${XDG_CONFIG_HOME}/tmux/custom.conf`: Sourced at the end of `tmux.conf`.

@@ -110,7 +110,6 @@ return {
         trouble = true,
         bigfile = true,
         yazi = true,
-        ["codediff-explorer"] = true,
       }
 
       function M.lint()

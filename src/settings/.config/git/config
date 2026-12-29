@@ -3,14 +3,10 @@
     editor = nvim
     pager = delta
 [diff]
-    tool = codediff
+    tool = nvimdiff
 [difftool]
     prompt = false
     trustExitCode = true
-[difftool "nvimdiff"]
-    cmd = nvim -d $LOCAL $REMOTE
-[difftool "codediff"]
-    cmd = nvim "$LOCAL" -c "CodeDiff file \"$LOCAL\" \"$REMOTE\""
 [alias]
     vd = difftool
     vm = mergetool
@@ -48,15 +44,15 @@
     diffFilter = delta --color-only
 [merge]
     conflictStyle = zdiff3
-    tool = codediff
+    tool = nvimdiff
 [mergetool]
     prompt = false
-    trustExitCode = true
     keepBackup = false
 [mergetool "nvimdiff"]
-    cmd = nvim -d $LOCAL $REMOTE $MERGED -c '$wincmd w' -c 'wincmd J'
-[mergetool "codediff"]
-    cmd = nvim "$MERGED" -c "CodeDiff merge \"$MERGED\""
+    trustExitCode = false
+[mergetool "ec"]
+    cmd = ec \"$BASE\" \"$LOCAL\" \"$REMOTE\" \"$MERGED\"
+    trustExitCode = true
 [tig]
     show-changes = true
 [tig "color"]

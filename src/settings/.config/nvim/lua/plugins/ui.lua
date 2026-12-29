@@ -26,7 +26,6 @@ return {
         snacks_terminal = "Terminal",
         sidekick_terminal = "Terminal",
         trouble = "Trouble",
-        ["codediff-explorer"] = "CodeDiff Explorer",
       }
 
       -- Helpers

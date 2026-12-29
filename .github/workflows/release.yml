@@ -169,6 +169,9 @@ jobs:
           if [[ "${{ matrix.manager }}" == "apt" ]]; then
             echo "FROM ${{ matrix.image }}" > Dockerfile
             echo "RUN apt update" >> Dockerfile
+            echo "RUN DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends" \
+              "software-properties-common ca-certificates" >> Dockerfile
+            echo "RUN add-apt-repository -y ppa:git-core/ppa && apt update" >> Dockerfile
             echo "RUN apt install -y tcsh curl tar xz-utils make git ca-certificates fuse libatomic1" >> Dockerfile
           elif [[ "${{ matrix.manager }}" == "yum" ]]; then
             echo "FROM ${{ matrix.image }}" > Dockerfile
