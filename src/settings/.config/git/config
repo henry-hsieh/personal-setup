@@ -48,6 +48,8 @@
 [mergetool]
     prompt = false
     keepBackup = false
+[mergetool "nvimdiff"]
+    trustExitCode = false
 [mergetool "ec"]
     cmd = ec \"$BASE\" \"$LOCAL\" \"$REMOTE\" \"$MERGED\"
     trustExitCode = true

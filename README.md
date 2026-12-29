@@ -70,6 +70,9 @@ By default, `XDG_CONFIG_HOME` is set to `~/.config`.
 - `ec` (or `:Ec` / `<leader>gr` in Neovim): Browse repository diffs
   and resolve conflicts without automatically staging files.
 
+If the merge result is unchanged after quitting nvimdiff, Git asks whether
+the merge was successful. Answer `n` to leave the file unresolved.
+
 In standalone EC, use `n` / `p` to skip or revisit conflicts and `w` to save
 partial resolutions before returning to the file selector. Stage the fully
 resolved files with `git add` before continuing the merge or rebase.
