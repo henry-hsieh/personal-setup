@@ -14,7 +14,7 @@
   ],
   "plugins": [
     "@cortexkit/opencode-magic-context@0.49.182",
-    "@cortexkit/aft-opencode@0.77.4",
+    "@cortexkit/aft-opencode@0.77.6",
     {
       "package": "../../.local/share/personal-setup/pstack/opencode"
     },
