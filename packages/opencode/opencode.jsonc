@@ -13,8 +13,8 @@
     "~/.config/opencode/pstack-models.md"
   ],
   "plugins": [
-    "@cortexkit/opencode-magic-context@0.49.183",
-    "@cortexkit/aft-opencode@0.82.0",
+    "@cortexkit/opencode-magic-context@0.49.184",
+    "@cortexkit/aft-opencode@0.84.0",
     {
       "package": "../../.local/share/personal-setup/pstack/opencode"
     },
