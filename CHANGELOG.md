@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.8.0](https://github.com/henry-hsieh/personal-setup/compare/v2.7.1...v2.8.0) (2027-01-02)
+
+
+### Features
+
+* **@cortexkit/aft-opencode:** bump OpenCode Plugins ([#1817](https://github.com/henry-hsieh/personal-setup/issues/1817)) ([d903783](https://github.com/henry-hsieh/personal-setup/commit/d903783c540b6072f1f0b9eef0c0fc68218e3905))
+* **@cortexkit/aft-opencode:** bump OpenCode Plugins ([#1818](https://github.com/henry-hsieh/personal-setup/issues/1818)) ([9a367e7](https://github.com/henry-hsieh/personal-setup/commit/9a367e78a8fb545bef2f7d78f3a9677019b669b3))
+* **@cortexkit/aft-opencode:** bump OpenCode Plugins ([#1819](https://github.com/henry-hsieh/personal-setup/issues/1819)) ([fb5e6fc](https://github.com/henry-hsieh/personal-setup/commit/fb5e6fc3eb17922b1d03a802cfdc2688ead160c0))
+* **@cortexkit/aft-opencode:** bump OpenCode Plugins ([#1821](https://github.com/henry-hsieh/personal-setup/issues/1821)) ([b0a03c2](https://github.com/henry-hsieh/personal-setup/commit/b0a03c2353ba64a9bbee2a74e0abf0eedf7a13b1))
+* **@cortexkit/aft-opencode:** bump OpenCode Plugins ([#1822](https://github.com/henry-hsieh/personal-setup/issues/1822)) ([4078705](https://github.com/henry-hsieh/personal-setup/commit/4078705a0da49ff651837bf5bb5dcf058d3e2cd7))
+* **@cortexkit/aft-opencode:** bump version to v0.77.2 ([#1794](https://github.com/henry-hsieh/personal-setup/issues/1794)) ([2d4751a](https://github.com/henry-hsieh/personal-setup/commit/2d4751a6f69abcc2f1f6188e8cbb02bd437794f7))
+* **@cortexkit/aft-opencode:** bump version to v0.77.3 ([#1801](https://github.com/henry-hsieh/personal-setup/issues/1801)) ([08a89b0](https://github.com/henry-hsieh/personal-setup/commit/08a89b0c79efd3ad5af9302e4a29f003f3e7287f))
+* **@cortexkit/aft-opencode:** bump version to v0.77.4 ([#1802](https://github.com/henry-hsieh/personal-setup/issues/1802)) ([4d15bcf](https://github.com/henry-hsieh/personal-setup/commit/4d15bcfca72dd6a59269809a0f50204dd05881b0))
+* **@cortexkit/aft-opencode:** bump version to v0.77.6 ([#1805](https://github.com/henry-hsieh/personal-setup/issues/1805)) ([9b2d270](https://github.com/henry-hsieh/personal-setup/commit/9b2d27020e6511052cd575376859b9a2b4a0a9d7))
+* **@cortexkit/aft-opencode:** bump version to v0.78.0 ([#1807](https://github.com/henry-hsieh/personal-setup/issues/1807)) ([ec15b20](https://github.com/henry-hsieh/personal-setup/commit/ec15b203f7f409397e63830400d55fb2c1457ad0))
+* **@cortexkit/aft-opencode:** bump version to v0.79.0 ([#1810](https://github.com/henry-hsieh/personal-setup/issues/1810)) ([19f4e5a](https://github.com/henry-hsieh/personal-setup/commit/19f4e5aab73177283169c813529a24b4dce09faf))
+* **@cortexkit/aft-opencode:** bump version to v0.80.0 ([#1813](https://github.com/henry-hsieh/personal-setup/issues/1813)) ([8ee365a](https://github.com/henry-hsieh/personal-setup/commit/8ee365a0f99a00e239f6add650337ceb1cd468e7))
+* **@cortexkit/aft-opencode:** bump version to v0.81.0 ([#1816](https://github.com/henry-hsieh/personal-setup/issues/1816)) ([ccc44ca](https://github.com/henry-hsieh/personal-setup/commit/ccc44cace88413ad595c25f92d9649d619bfb92b))
+* **@cortexkit/aft-opencode:** bump version to v0.87.0 ([#1820](https://github.com/henry-hsieh/personal-setup/issues/1820)) ([629f8d6](https://github.com/henry-hsieh/personal-setup/commit/629f8d6a4b47f8e5040b3f1f033f2290150dee26))
+* **@cortexkit/aft-opencode:** bump version to v0.91.0 ([#1823](https://github.com/henry-hsieh/personal-setup/issues/1823)) ([4c00993](https://github.com/henry-hsieh/personal-setup/commit/4c00993d1d8ed2dedb1517bc5b39b5077f4ab04f))
+* **@cortexkit/opencode-magic-context:** bump version to v0.49.182 ([#1803](https://github.com/henry-hsieh/personal-setup/issues/1803)) ([724d288](https://github.com/henry-hsieh/personal-setup/commit/724d2886aa0521a870aa5327f5b4e25efb77175e))
+* **@fission-ai/openspec:** bump version to v2.5.0 ([#1804](https://github.com/henry-hsieh/personal-setup/issues/1804)) ([5f42c6a](https://github.com/henry-hsieh/personal-setup/commit/5f42c6ab5b954be25e4e4f45d9799ef19a5a4745))
+* **delta:** bump version to v0.26.1 ([#1809](https://github.com/henry-hsieh/personal-setup/issues/1809)) ([4fc1961](https://github.com/henry-hsieh/personal-setup/commit/4fc19618ee1a0ffec77518ee63376f3a3383c648))
+* **delta:** bump version to v0.26.2 ([#1811](https://github.com/henry-hsieh/personal-setup/issues/1811)) ([53b37cd](https://github.com/henry-hsieh/personal-setup/commit/53b37cd04091d5e7793557ad9d0ec486b4491a97))
+* **delta:** bump version to v0.26.3 ([#1812](https://github.com/henry-hsieh/personal-setup/issues/1812)) ([3f448ea](https://github.com/henry-hsieh/personal-setup/commit/3f448ea3ae9758708d81c0b04e2077ac203f503c))
+* **git:** replace codediff with nvimdiff and ec ([#1800](https://github.com/henry-hsieh/personal-setup/issues/1800)) ([aefc91e](https://github.com/henry-hsieh/personal-setup/commit/aefc91ef73f6a82f8d147c248399cc6cf1573caa))
+* **harper-ls:** bump version to v3.5.0 ([#1808](https://github.com/henry-hsieh/personal-setup/issues/1808)) ([fd150d4](https://github.com/henry-hsieh/personal-setup/commit/fd150d42082153a5a79f4886e3ff6035b2b8adfb))
+* **opencode:** bump version to v2.7.0 ([#1806](https://github.com/henry-hsieh/personal-setup/issues/1806)) ([29cc96d](https://github.com/henry-hsieh/personal-setup/commit/29cc96de17f19448b2ed2be8fb820408df99e6c6))
+* **opencode:** integrate pstack agent workflows ([#1798](https://github.com/henry-hsieh/personal-setup/issues/1798)) ([18f2fe4](https://github.com/henry-hsieh/personal-setup/commit/18f2fe4c00aa34a0630d80bf2d1340412cc4d5b5))
+* **pstack:** bump version to v1.0.4 ([#1814](https://github.com/henry-hsieh/personal-setup/issues/1814)) ([0702947](https://github.com/henry-hsieh/personal-setup/commit/0702947ed6e2ca13811cf5eb40a82980c2698d36))
+* **tlaplus:** add TLC model checker ([#1797](https://github.com/henry-hsieh/personal-setup/issues/1797)) ([63e4b60](https://github.com/henry-hsieh/personal-setup/commit/63e4b60494d054854dfca7ff29a7431913bb0b54))
+* **tmux:** bump version to v3.8b ([#1815](https://github.com/henry-hsieh/personal-setup/issues/1815)) ([c00de9c](https://github.com/henry-hsieh/personal-setup/commit/c00de9c5a24f2c2a2c8ca501b86091ab750f3617))
+
 ## [2.7.1](https://github.com/henry-hsieh/personal-setup/compare/v2.7.0...v2.7.1) (2026-12-28)
 
 
