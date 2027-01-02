@@ -17,7 +17,7 @@
 skills:
   - datasource: git-refs
     branch: main
-    version: 6bd882757248cbe78282d8625b61fec169bf3045
+    version: cde0b7cd981c35b7a7a69ae16a35b631942c4ee0
     package: wshobson/agents
     src: plugins/python-development/skills/uv-package-manager
     dst: .config/opencode/skills/uv-package-manager
